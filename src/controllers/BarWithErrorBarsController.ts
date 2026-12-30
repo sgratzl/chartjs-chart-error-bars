@@ -24,6 +24,7 @@ import { animationHints } from '../animate';
 import {
   getMinMax,
   parseErrorNumberData,
+  prepareUnparsedErrorData,
   parseErrorLabelData,
   IErrorBarXDataPoint,
   IErrorBarXYDataPoint,
@@ -55,6 +56,23 @@ export class BarWithErrorBarsController extends BarController {
     const parsed = super.parseObjectData(meta, data, start, count);
     this.parseErrorData(parsed, meta, data, start, count);
     return parsed;
+  }
+
+  /**
+   * @hidden
+   */
+  parse(start: number, count: number): void {
+    super.parse(start, count);
+    if ((this as unknown as { _parsing: unknown })._parsing === false) {
+      const meta = this._cachedMeta;
+      const parsed = prepareUnparsedErrorData(meta, start, count);
+      this.parseErrorData(parsed, meta, this.getDataset().data as any[], start, count);
+      if (parsed.some((item, i) => item !== meta._parsed[i + start])) {
+        for (let i = 0; i < count; i += 1) {
+          meta._parsed[i + start] = parsed[i];
+        }
+      }
+    }
   }
 
   private parseErrorData(
