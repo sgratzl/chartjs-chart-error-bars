@@ -98,3 +98,25 @@ export function parseErrorLabelData(parsed: any[], scale: Scale, start: number, 
     p[axis] = scale.parse(labels[index], index);
   }
 }
+
+/**
+ * When `parsing` is disabled, Chart.js uses the raw data array as `meta._parsed`
+ * and never calls `parseObjectData`/`parsePrimitiveData`, so the error bar values
+ * are not prepared. Copy the parsed array and the affected range so the raw data is not mutated, then
+ * let the caller run its error data parsing on the copies.
+ */
+export function prepareUnparsedErrorData(
+  meta: { _parsed: any[] },
+  start: number,
+  count: number
+): Record<string, unknown>[] {
+  meta._parsed = meta._parsed.slice();
+  const parsed: Record<string, unknown>[] = [];
+  for (let i = 0; i < count; i += 1) {
+    const item = meta._parsed[i + start];
+    const copy = item !== null && typeof item === 'object' ? { ...item } : item;
+    meta._parsed[i + start] = copy;
+    parsed.push(copy);
+  }
+  return parsed;
+}
